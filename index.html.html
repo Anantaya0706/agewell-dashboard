@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แดชบอร์ดยอดขาย Agewell</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e1420; --panel:#161e2e; --panel2:#1d2738; --line:#2a3650;
+  --ink:#e8eef7; --muted:#8b9bb4; --accent:#4ade80; --accent2:#38bdf8;
+  --gold:#fbbf24; --rose:#fb7185;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--ink);
+  background-image:radial-gradient(900px 500px at 90% -10%,rgba(56,189,248,.10),transparent),
+  radial-gradient(700px 400px at -10% 10%,rgba(74,222,128,.08),transparent);
+  min-height:100vh;padding:28px 22px 60px}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:24px}
+.title{font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.title .dot{color:var(--accent)}
+.sub{color:var(--muted);font-size:14px;margin-top:6px}
+.range{font-family:'Space Grotesk';font-size:13px;color:var(--accent2);
+  border:1px solid var(--line);padding:8px 14px;border-radius:999px;background:var(--panel)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+.kpi{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--line);
+  border-radius:16px;padding:18px 20px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;opacity:.12}
+.kpi.k1::after{background:var(--accent)} .kpi.k2::after{background:var(--accent2)}
+.kpi.k3::after{background:var(--gold)} .kpi.k4::after{background:var(--rose)}
+.kpi .lbl{color:var(--muted);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.kpi .val{font-family:'Space Grotesk';font-size:27px;font-weight:700;margin-top:6px}
+.kpi .meta{font-size:12px;color:var(--muted);margin-top:4px}
+.kpi.k1 .val{color:var(--accent)} .kpi.k2 .val{color:var(--accent2)}
+.kpi.k3 .val{color:var(--gold)} .kpi.k4 .val{color:var(--rose)}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.tab{background:var(--panel);border:1px solid var(--line);color:var(--muted);
+  padding:9px 18px;border-radius:10px;cursor:pointer;font-family:'Sarabun';font-size:14px;font-weight:600;transition:.18s}
+.tab:hover{color:var(--ink);border-color:#3a4a6a}
+.tab.active{background:var(--accent);color:#06210f;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{font-size:15px;font-weight:700;margin-bottom:2px}
+.card .csub{color:var(--muted);font-size:12.5px;margin-bottom:14px}
+.chart-box{position:relative;height:300px}
+.chart-box.tall{height:340px}
+.full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
+thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;
+  position:sticky;top:0;background:var(--panel);z-index:2}
+thead th:first-child{z-index:3}
+tbody tr:hover td{background:var(--panel2)}
+tbody tr:hover td:first-child{background:var(--panel2)}
+.tot-row td{font-weight:700;color:var(--accent);border-top:2px solid var(--line)}
+.scroll{overflow-x:auto;max-height:520px;overflow-y:auto;border-radius:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.foot{color:var(--muted);font-size:12px;margin-top:24px;text-align:center}
+@media(max-width:880px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <div class="title">แดชบอร์ดยอดขาย<span class="dot">.</span> Agewell</div>
+      <div class="sub">ยอดรวมการขายรายเดือน แยกตามขนาดสินค้า · ลำดับที่ 1–1469</div>
+    </div>
+    <div class="range" id="rangeBadge"></div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi k1"><div class="lbl">ยอดขายรวมทั้งหมด</div><div class="val" id="kpiTotal"></div><div class="meta">ชิ้น (ทุกสินค้า)</div></div>
+    <div class="kpi k2"><div class="lbl">Agewell</div><div class="val" id="kpiAge"></div><div class="meta" id="kpiAgePct"></div></div>
+    <div class="kpi k3"><div class="lbl">Non-Agewell</div><div class="val" id="kpiNon"></div><div class="meta" id="kpiNonPct"></div></div>
+    <div class="kpi k4"><div class="lbl">เดือนที่ขายสูงสุด</div><div class="val" id="kpiPeak"></div><div class="meta" id="kpiPeakVal"></div></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-g="all">ทั้งหมด</div>
+    <div class="tab" data-g="agewell">Agewell - Outbound</div>
+    <div class="tab" data-g="nonage">Non-Agewell - Outbound</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>แนวโน้มยอดขายรายเดือน</h3>
+      <div class="csub">หน่วย: ชิ้น</div>
+      <div class="chart-box tall"><canvas id="trend"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>สัดส่วนตามขนาดสินค้า</h3>
+      <div class="csub" id="pieSub">รวมทุกเดือน</div>
+      <div class="chart-box"><canvas id="pie"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card full" style="margin-bottom:16px">
+    <h3>ยอดขายรายเดือนแยกตามขนาดสินค้า</h3>
+    <div class="csub" id="stackSub">หน่วย: ชิ้น</div>
+    <div class="chart-box tall"><canvas id="stack"></canvas></div>
+  </div>
+
+  <div class="card full">
+    <h3>ตารางยอดรวม (เดือน × ขนาดสินค้า)</h3>
+    <div class="csub">หน่วย: ชิ้น · เลื่อนแนวนอนเพื่อดูทุกขนาด</div>
+    <div class="scroll"><table id="tbl"></table></div>
+  </div>
+
+  <div class="foot">ข้อมูลจากไฟล์ Stock_PVI_Agewell — คอลัมน์ Agewell-Outbound และ Non-Agewell-Outbound · ลำดับ 1–1469</div>
+</div>
+
+<script>
+const DATA = {"months": ["2024-11", "2024-12", "2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05"], "agewell_products": ["S-M", "L-XL", "XL-XXL", "Underpad", "S-M (Pack 3)", "L-XL (Pack 3)", "XL-XXL (Pack 3)", "กางเกงเอจเวลล์ M", "กางเกงเอจเวลล์ L", "กางเกงเอจเวลล์ XL"], "nonage_products": ["UniQare กางเกง S", "UniQare กางเกง M", "UniQare กางเกง L", "UniQare เทปกาว L", "UniQare กางเกง XL", "Mamypoko S", "Mamypoko M", "Mamypoko L", "Mamypoko XL", "Mamypoko 2XL", "Mamypoko 3XL", "Mamypoko 4XL", "ไลฟ์รี่ แผ่นเสริมซึมซับ"], "agewell": {"2024-11": {"S-M": 39449, "L-XL": 42069, "XL-XXL": 5286, "Underpad": 13618, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2024-12": {"S-M": 83068, "L-XL": 61940, "XL-XXL": 9432, "Underpad": 19870, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-01": {"S-M": 237789, "L-XL": 455933, "XL-XXL": 61272, "Underpad": 65447, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-02": {"S-M": 227155, "L-XL": 360068, "XL-XXL": 35908, "Underpad": 34996, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-03": {"S-M": 354445, "L-XL": 557098, "XL-XXL": 56150, "Underpad": 54777, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-04": {"S-M": 279630, "L-XL": 495880, "XL-XXL": 81855, "Underpad": 66934, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-05": {"S-M": 286605, "L-XL": 456157, "XL-XXL": 69945, "Underpad": 45704, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-06": {"S-M": 274170, "L-XL": 413422, "XL-XXL": 49534, "Underpad": 46438, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-07": {"S-M": 287869, "L-XL": 475441, "XL-XXL": 86904, "Underpad": 58131, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-08": {"S-M": 261165, "L-XL": 420262, "XL-XXL": 65631, "Underpad": 38102, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-09": {"S-M": 230710, "L-XL": 439654, "XL-XXL": 44143, "Underpad": 38361, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-10": {"S-M": 176410, "L-XL": 269134, "XL-XXL": 48428, "Underpad": 59140, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-11": {"S-M": 175682, "L-XL": 440239, "XL-XXL": 69027, "Underpad": 63613, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2025-12": {"S-M": 235851, "L-XL": 371105, "XL-XXL": 65216, "Underpad": 62344, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2026-01": {"S-M": 222394, "L-XL": 466813, "XL-XXL": 56794, "Underpad": 53822, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2026-02": {"S-M": 193115, "L-XL": 330935, "XL-XXL": 76801, "Underpad": 40643, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 0, "กางเกงเอจเวลล์ L": 0, "กางเกงเอจเวลล์ XL": 0}, "2026-03": {"S-M": 244574, "L-XL": 415294, "XL-XXL": 80043, "Underpad": 57089, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 12522, "กางเกงเอจเวลล์ L": 26343, "กางเกงเอจเวลล์ XL": 6123}, "2026-04": {"S-M": 249800, "L-XL": 437203, "XL-XXL": 32269, "Underpad": 25799, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 14364, "กางเกงเอจเวลล์ L": 34383, "กางเกงเอจเวลล์ XL": 11530}, "2026-05": {"S-M": 328047, "L-XL": 549504, "XL-XXL": 87902, "Underpad": 89604, "S-M (Pack 3)": 0, "L-XL (Pack 3)": 0, "XL-XXL (Pack 3)": 0, "กางเกงเอจเวลล์ M": 37083, "กางเกงเอจเวลล์ L": 35651, "กางเกงเอจเวลล์ XL": 24196}}, "nonage": {"2024-11": {"UniQare กางเกง S": 0, "UniQare กางเกง M": 0, "UniQare กางเกง L": 0, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 0, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 0, "Mamypoko XL": 0, "Mamypoko 2XL": 1095, "Mamypoko 3XL": 0, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 360}, "2024-12": {"UniQare กางเกง S": 0, "UniQare กางเกง M": 0, "UniQare กางเกง L": 0, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 50, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 5400, "Mamypoko XL": 0, "Mamypoko 2XL": 940, "Mamypoko 3XL": 0, "Mamypoko 4XL": 360, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 0}, "2025-01": {"UniQare กางเกง S": 0, "UniQare กางเกง M": 5068, "UniQare กางเกง L": 724, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 703, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 300, "Mamypoko XL": 892, "Mamypoko 2XL": 3003, "Mamypoko 3XL": 0, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 0}, "2025-02": {"UniQare กางเกง S": 0, "UniQare กางเกง M": 3310, "UniQare กางเกง L": 3280, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 790, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 428, "Mamypoko XL": 642, "Mamypoko 2XL": 4479, "Mamypoko 3XL": 1319, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 3180}, "2025-03": {"UniQare กางเกง S": 444, "UniQare กางเกง M": 3636, "UniQare กางเกง L": 4561, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 1225, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 1469, "Mamypoko XL": 1433, "Mamypoko 2XL": 2858, "Mamypoko 3XL": 366, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 3705}, "2025-04": {"UniQare กางเกง S": 0, "UniQare กางเกง M": 7998, "UniQare กางเกง L": 9162, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 1830, "Mamypoko S": 60, "Mamypoko M": 802, "Mamypoko L": 0, "Mamypoko XL": 0, "Mamypoko 2XL": 1686, "Mamypoko 3XL": 1601, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 27420}, "2025-05": {"UniQare กางเกง S": 0, "UniQare กางเกง M": 10840, "UniQare กางเกง L": 2190, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 889, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 2410, "Mamypoko XL": 0, "Mamypoko 2XL": 1675, "Mamypoko 3XL": 276, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 1590}, "2025-06": {"UniQare กางเกง S": 543, "UniQare กางเกง M": 2460, "UniQare กางเกง L": 3903, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 2640, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 243, "Mamypoko XL": 1269, "Mamypoko 2XL": 2243, "Mamypoko 3XL": 0, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 992}, "2025-07": {"UniQare กางเกง S": 0, "UniQare กางเกง M": 7678, "UniQare กางเกง L": 17309, "UniQare เทปกาว L": 26355, "UniQare กางเกง XL": 2091, "Mamypoko S": 600, "Mamypoko M": 270, "Mamypoko L": 270, "Mamypoko XL": 1794, "Mamypoko 2XL": 342, "Mamypoko 3XL": 822, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 7508}, "2025-08": {"UniQare กางเกง S": 365, "UniQare กางเกง M": 7588, "UniQare กางเกง L": 6050, "UniQare เทปกาว L": 2890, "UniQare กางเกง XL": 2070, "Mamypoko S": 60, "Mamypoko M": 446, "Mamypoko L": 284, "Mamypoko XL": 1449, "Mamypoko 2XL": 723, "Mamypoko 3XL": 1276, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 3412}, "2025-09": {"UniQare กางเกง S": 5569, "UniQare กางเกง M": 30296, "UniQare กางเกง L": 29903, "UniQare เทปกาว L": 750, "UniQare กางเกง XL": 12924, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 183, "Mamypoko XL": 1080, "Mamypoko 2XL": 951, "Mamypoko 3XL": 0, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 125}, "2025-10": {"UniQare กางเกง S": 859, "UniQare กางเกง M": 2968, "UniQare กางเกง L": 3628, "UniQare เทปกาว L": 826, "UniQare กางเกง XL": 2889, "Mamypoko S": 0, "Mamypoko M": 485, "Mamypoko L": 0, "Mamypoko XL": 1726, "Mamypoko 2XL": 120, "Mamypoko 3XL": 0, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 3532}, "2025-11": {"UniQare กางเกง S": 0, "UniQare กางเกง M": 16333, "UniQare กางเกง L": 25913, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 6062, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 0, "Mamypoko XL": 0, "Mamypoko 2XL": 2160, "Mamypoko 3XL": 0, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 1560}, "2025-12": {"UniQare กางเกง S": 1226, "UniQare กางเกง M": 8210, "UniQare กางเกง L": 9756, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 5466, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 0, "Mamypoko XL": 450, "Mamypoko 2XL": 276, "Mamypoko 3XL": 1362, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 5558}, "2026-01": {"UniQare กางเกง S": 1846, "UniQare กางเกง M": 17455, "UniQare กางเกง L": 21955, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 5291, "Mamypoko S": 0, "Mamypoko M": 86, "Mamypoko L": 538, "Mamypoko XL": 360, "Mamypoko 2XL": 1728, "Mamypoko 3XL": 1923, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 1860}, "2026-02": {"UniQare กางเกง S": 400, "UniQare กางเกง M": 1960, "UniQare กางเกง L": 7330, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 2946, "Mamypoko S": 0, "Mamypoko M": 860, "Mamypoko L": 816, "Mamypoko XL": 840, "Mamypoko 2XL": 813, "Mamypoko 3XL": 1204, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 1800}, "2026-03": {"UniQare กางเกง S": 271, "UniQare กางเกง M": 3893, "UniQare กางเกง L": 9091, "UniQare เทปกาว L": 8480, "UniQare กางเกง XL": 4695, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 320, "Mamypoko XL": 180, "Mamypoko 2XL": 0, "Mamypoko 3XL": 1347, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 896}, "2026-04": {"UniQare กางเกง S": 364, "UniQare กางเกง M": 5665, "UniQare กางเกง L": 6987, "UniQare เทปกาว L": 918, "UniQare กางเกง XL": 1462, "Mamypoko S": 0, "Mamypoko M": 0, "Mamypoko L": 184, "Mamypoko XL": 364, "Mamypoko 2XL": 453, "Mamypoko 3XL": 643, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 2580}, "2026-05": {"UniQare กางเกง S": 1000, "UniQare กางเกง M": 0, "UniQare กางเกง L": 0, "UniQare เทปกาว L": 0, "UniQare กางเกง XL": 0, "Mamypoko S": 0, "Mamypoko M": 90, "Mamypoko L": 552, "Mamypoko XL": 2201, "Mamypoko 2XL": 3462, "Mamypoko 3XL": 2163, "Mamypoko 4XL": 0, "ไลฟ์รี่ แผ่นเสริมซึมซับ": 0}}};
+const fmt = n => n.toLocaleString('en-US');
+const fmtM = n => (n/1000000).toFixed(2)+' M';
+const palette = ['#4ade80','#38bdf8','#fbbf24','#fb7185','#a78bfa','#34d399','#f472b6','#60a5fa','#fcd34d','#f87171','#22d3ee','#c084fc','#84cc16'];
+const months = DATA.months;
+const monLabel = m => { const [y,mo]=m.split('-'); const th=['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.']; return th[+mo]+' '+(((+y)+543)%100); };
+
+document.getElementById('rangeBadge').textContent = monLabel(months[0])+'  —  '+monLabel(months[months.length-1]);
+
+function curProducts(g){
+  if(g==='agewell') return DATA.agewell_products;
+  if(g==='nonage') return DATA.nonage_products;
+  return [...DATA.agewell_products, ...DATA.nonage_products];
+}
+function getVal(g,m,p){
+  if(g==='agewell') return DATA.agewell[m][p]||0;
+  if(g==='nonage') return DATA.nonage[m][p]||0;
+  return (DATA.agewell[m][p]!==undefined?DATA.agewell[m][p]:0)+(DATA.nonage[m][p]!==undefined?DATA.nonage[m][p]:0);
+}
+function monthTotal(src,m){return Object.values(src[m]).reduce((a,b)=>a+b,0);}
+
+// KPIs
+let totAge=0,totNon=0;
+months.forEach(m=>{totAge+=monthTotal(DATA.agewell,m);totNon+=monthTotal(DATA.nonage,m);});
+const grand=totAge+totNon;
+document.getElementById('kpiTotal').textContent=fmtM(grand);
+document.getElementById('kpiAge').textContent=fmtM(totAge);
+document.getElementById('kpiNon').textContent=fmtM(totNon);
+document.getElementById('kpiAgePct').textContent=(totAge/grand*100).toFixed(1)+'% ของยอดรวม';
+document.getElementById('kpiNonPct').textContent=(totNon/grand*100).toFixed(1)+'% ของยอดรวม';
+let peakM=months[0],peakV=0;
+months.forEach(m=>{const v=monthTotal(DATA.agewell,m)+monthTotal(DATA.nonage,m); if(v>peakV){peakV=v;peakM=m;}});
+document.getElementById('kpiPeak').textContent=monLabel(peakM);
+document.getElementById('kpiPeakVal').textContent=fmtM(peakV)+' ชิ้น';
+
+const gridColor='#2a3650', tickColor='#8b9bb4';
+Chart.defaults.font.family='Sarabun'; Chart.defaults.color=tickColor;
+
+let trendChart,pieChart,stackChart,group='all';
+
+function buildTrend(){
+  const age=months.map(m=>monthTotal(DATA.agewell,m));
+  const non=months.map(m=>monthTotal(DATA.nonage,m));
+  const ctx=document.getElementById('trend');
+  if(trendChart)trendChart.destroy();
+  const ds = group==='all'
+    ? [{label:'Agewell',data:age,borderColor:'#4ade80',backgroundColor:'rgba(74,222,128,.12)',fill:true,tension:.35,borderWidth:2.5,pointRadius:3},
+       {label:'Non-Agewell',data:non,borderColor:'#38bdf8',backgroundColor:'rgba(56,189,248,.10)',fill:true,tension:.35,borderWidth:2.5,pointRadius:3}]
+    : [{label:group==='agewell'?'Agewell':'Non-Agewell',data:group==='agewell'?age:non,
+        borderColor:group==='agewell'?'#4ade80':'#38bdf8',backgroundColor:group==='agewell'?'rgba(74,222,128,.14)':'rgba(56,189,248,.14)',
+        fill:true,tension:.35,borderWidth:2.5,pointRadius:3}];
+  trendChart=new Chart(ctx,{type:'line',data:{labels:months.map(monLabel),datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{boxWidth:12,usePointStyle:true}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.parsed.y)+' ชิ้น'}}},
+      scales:{x:{grid:{color:gridColor}},y:{grid:{color:gridColor},ticks:{callback:v=>v===0?'0':(v/1000000).toFixed(2)+' M'}}}}});
+}
+
+function buildPie(){
+  const prods=curProducts(group);
+  let agg=prods.map(p=>({p,v:months.reduce((a,m)=>a+getVal(group,m,p),0)}));
+  agg=agg.filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const ctx=document.getElementById('pie');
+  if(pieChart)pieChart.destroy();
+  pieChart=new Chart(ctx,{type:'doughnut',data:{labels:agg.map(x=>x.p),
+    datasets:[{data:agg.map(x=>x.v),backgroundColor:agg.map((_,i)=>palette[i%palette.length]),borderColor:'#161e2e',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+      plugins:{legend:{position:'right',labels:{boxWidth:11,font:{size:11},padding:7,usePointStyle:true}},
+        tooltip:{callbacks:{label:c=>c.label+': '+fmt(c.parsed)+' ชิ้น'}}}}});
+}
+
+function buildStack(){
+  const prods=curProducts(group).filter(p=>months.some(m=>getVal(group,m,p)>0));
+  const ctx=document.getElementById('stack');
+  if(stackChart)stackChart.destroy();
+  const ds=prods.map((p,i)=>({label:p,data:months.map(m=>getVal(group,m,p)),backgroundColor:palette[i%palette.length],borderWidth:0}));
+  stackChart=new Chart(ctx,{type:'bar',data:{labels:months.map(monLabel),datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{boxWidth:11,font:{size:11},usePointStyle:true}},
+        tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.parsed.y)+' ชิ้น'}}},
+      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:gridColor},ticks:{callback:v=>v===0?'0':(v/1000000).toFixed(2)+' M'}}}}});
+}
+
+function buildTable(){
+  const prods=curProducts(group).filter(p=>months.some(m=>getVal(group,m,p)>0));
+  let h='<thead><tr><th>เดือน</th>';
+  prods.forEach(p=>h+='<th>'+p+'</th>');
+  h+='<th>รวม</th></tr></thead><tbody>';
+  const colTot={}; prods.forEach(p=>colTot[p]=0); let g=0;
+  months.forEach(m=>{
+    h+='<tr><td>'+monLabel(m)+'</td>';
+    let rt=0;
+    prods.forEach(p=>{const v=getVal(group,m,p);colTot[p]+=v;rt+=v;h+='<td>'+(v?fmt(v):'-')+'</td>';});
+    g+=rt; h+='<td style="font-weight:700">'+fmt(rt)+'</td></tr>';
+  });
+  h+='<tr class="tot-row"><td>รวมทั้งหมด</td>';
+  prods.forEach(p=>h+='<td>'+fmt(colTot[p])+'</td>');
+  h+='<td>'+fmt(g)+'</td></tr></tbody>';
+  document.getElementById('tbl').innerHTML=h;
+}
+
+function render(){
+  document.getElementById('pieSub').textContent = (group==='all'?'รวมทุกสินค้า':(group==='agewell'?'เฉพาะ Agewell':'เฉพาะ Non-Agewell'))+' · รวมทุกเดือน';
+  buildTrend();buildPie();buildStack();buildTable();
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active'); group=t.dataset.g; render();
+}));
+render();
+</script>
+</body>
+</html>
